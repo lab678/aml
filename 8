@@ -1,0 +1,27 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+def lwr(X, y, x0, tau):
+    w = np.exp(-np.sum((X - x0)**2, axis=1) / (2 * tau**2))
+    W = np.diag(w)
+    theta = np.linalg.pinv(X.T @ W @ X) @ X.T @ W @ y
+    return x0 @ theta
+
+np.random.seed(42)
+X = np.linspace(-3, 3, 50)
+y = np.sin(X) + 0.3 * np.random.randn(50)
+X_mat = np.c_[np.ones(len(X)), X]
+
+X_test = np.linspace(-3, 3, 100)
+X_test_mat = np.c_[np.ones(len(X_test)), X_test]
+tau = 0.5
+
+y_pred = np.array([lwr(X_mat, y, x, tau) for x in X_test_mat])
+
+plt.scatter(X, y, color="red", label="Data")
+plt.plot(X_test, y_pred, color="blue", label="LWR")
+plt.title("Locally Weighted Regression")
+plt.xlabel("X")
+plt.ylabel("y")
+plt.legend()
+plt.show()
