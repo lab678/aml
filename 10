@@ -1,0 +1,71 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import time
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.metrics import accuracy_score
+from sklearn.ensemble import GradientBoostingClassifier
+from xgboost import XGBClassifier
+from lightgbm import LGBMClassifier
+from catboost import CatBoostClassifier
+
+data = load_breast_cancer()
+X, y = data.data, data.target
+X = pd.DataFrame(X, columns=data.feature_names)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+models = {
+    "GradientBoosting": GradientBoostingClassifier(random_state=42),
+    "XGBoost": XGBClassifier(eval_metric="logloss", random_state=42),
+    "LightGBM": LGBMClassifier(random_state=42, verbosity=-1),
+    "CatBoost": CatBoostClassifier(verbose=0, random_state=42)
+}
+
+grids = {
+    "GradientBoosting": {"n_estimators": [50, 100], "max_depth": [3, 5]},
+    "XGBoost": {"n_estimators": [50, 100], "max_depth": [3, 5]},
+    "LightGBM": {"n_estimators": [50, 100], "max_depth": [3, 5]},
+    "CatBoost": {"iterations": [50, 100], "depth": [3, 5]}
+}
+
+results = []
+
+for name, model in models.items():
+    start = time.time()
+    grid = GridSearchCV(model, grids[name], cv=3, scoring="accuracy", n_jobs=-1)
+    grid.fit(X_train, y_train)
+
+    best = grid.best_estimator_
+    pred = best.predict(X_test)
+    acc = accuracy_score(y_test, pred)
+    runtime = time.time() - start
+
+    print(f"\n{name} | Best Params: {grid.best_params_}")
+    print(f"Accuracy: {acc:.4f}")
+    print(f"Training Time: {runtime:.2f} seconds")
+    results.append((name, acc, runtime, best))
+
+# Feature importance
+plt.figure(figsize=(16, 4))
+for i, (name, acc, t, model) in enumerate(results, 1):
+    plt.subplot(1, 4, i)
+    imp = model.get_feature_importance() if name == "CatBoost" else model.feature_importances_
+    idx = imp.argsort()[-10:]
+    plt.bar(range(10), imp[idx])
+    plt.xticks(range(10), X.columns[idx], rotation=90)
+    plt.title(name)
+plt.tight_layout()
+plt.show()
+
+# Runtime vs Accuracy
+df = pd.DataFrame(results, columns=["Model", "Accuracy", "Time", "Estimator"]).drop(columns="Estimator")
+print(df)
+
+plt.scatter(df["Time"], df["Accuracy"])
+for _, r in df.iterrows():
+    plt.annotate(r["Model"], (r["Time"], r["Accuracy"]))
+plt.xlabel("Training Time (s)")
+plt.ylabel("Accuracy")
+plt.title("Runtime vs Accuracy")
+plt.grid()
+plt.show()
