@@ -1,0 +1,12 @@
+import shap
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
+
+X, y = load_breast_cancer(return_X_y=True, as_frame=True)
+model = RandomForestClassifier(random_state=0).fit(X, y)
+
+values = shap.TreeExplainer(model).shap_values(X)[1]
+importance = abs(values).mean(axis=0)
+
+for f, w in sorted(zip(X.columns, importance), key=lambda x: -x[1]):
+    print(f"{f}: {w:.4f}")
