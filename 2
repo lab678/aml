@@ -1,0 +1,53 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import time
+
+from sklearn.svm import SVC
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+data = pd.read_csv("iris.csv")
+data = data[data.species.isin(["setosa", "versicolor"])]
+
+X = data[["sepal_length", "sepal_width"]].values
+y = LabelEncoder().fit_transform(data.species)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42, stratify=y
+)
+
+sc = StandardScaler()
+X_train = sc.fit_transform(X_train)
+X_test = sc.transform(X_test)
+
+for kernel in ["linear", "poly", "rbf"]:
+
+    model = SVC(kernel=kernel, degree=3)
+    start = time.time()
+    model.fit(X_train, y_train)
+
+    pred = model.predict(X_test)
+
+    print("\nKernel:", kernel)
+    print("Time:", round(time.time() - start, 6))
+    print("Accuracy:", accuracy_score(y_test, pred))
+    print("Confusion Matrix:\n", confusion_matrix(y_test, pred))
+
+    xx, yy = np.meshgrid(
+        np.arange(X_test[:, 0].min()-1, X_test[:, 0].max()+1, 0.02),
+        np.arange(X_test[:, 1].min()-1, X_test[:, 1].max()+1, 0.02)
+    )
+
+    Z = model.predict(np.c_[xx.ravel(), yy.ravel()])
+    Z = Z.reshape(xx.shape)
+
+    plt.contourf(xx, yy, Z, alpha=0.3, cmap="Set1")
+    plt.scatter(X_test[:, 0], X_test[:, 1], c=y_test,
+                edgecolors="k", cmap="Set1")
+
+    plt.title("SVM - " + kernel + " Kernel")
+    plt.xlabel("Sepal Length")
+    plt.ylabel("Sepal Width")
+    plt.show()
