@@ -1,0 +1,43 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+np.random.seed(42)
+
+X = np.random.rand(100,1)*6-3
+y = 0.5*X**2+ np.random.randn(100,1)
+
+Xtr,Xv,ytr,yv = train_test_split(
+    X,y,test_size=.3,random_state=42
+)
+
+degrees = range(1,16)
+train_err,val_err = [],[]
+
+for d in degrees:
+    poly = PolynomialFeatures(d,include_bias=False)
+
+    Xtr_p = poly.fit_transform(Xtr)
+    Xv_p = poly.transform(Xv)
+
+    model = LinearRegression()
+    model.fit(Xtr_p,ytr)
+
+    train_err.append(mean_squared_error(ytr,model.predict(Xtr_p)))
+    val_err.append(mean_squared_error(yv,model.predict(Xv_p)))
+
+plt.plot(degrees,train_err,'o-',label="Training")
+plt.plot(degrees,val_err,'o-',label="Validation")
+plt.xlabel("Polynomial Degree")
+plt.ylabel("MSE")
+plt.title("Bias-Variance Tradeoff")
+plt.legend()
+plt.grid()
+plt.show()
+
+d = degrees[np.argmin(val_err)]
+print("Optimal Degree:",d)
+print("Minimum Validation Error:",round(min(val_err),4))
