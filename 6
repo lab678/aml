@@ -1,0 +1,69 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+states = ["Rainy", "Sunny"]
+obs = ["walk", "shop", "clean"]
+
+smap = {s:i for i,s in enumerate(states)}
+omap = {o:i for i,o in enumerate(obs)}
+
+seq = ["walk","shop","clean","clean","walk","walk","shop"]
+actual = ["Sunny","Rainy","Rainy","Rainy","Sunny","Sunny","Rainy"]
+
+seq = np.array([omap[x] for x in seq])
+actual = np.array([smap[x] for x in actual])
+
+start = np.array([0.6, 0.4])
+trans = np.array([[0.7,0.3],[0.4,0.6]])
+emit = np.array([[0.1,0.4,0.5],[0.6,0.3,0.1]])
+
+def viterbi(seq):
+    T,N = len(seq),len(states)
+    v = np.zeros((T,N))
+    b = np.zeros((T,N),dtype=int)
+
+    v[0] = start * emit[:,seq[0]]
+
+    for t in range(1,T):
+        for j in range(N):
+            p = v[t-1] * trans[:,j] * emit[j,seq[t]]
+            v[t,j] = np.max(p)
+            b[t,j] = np.argmax(p)
+
+    path = np.zeros(T,dtype=int)
+    path[-1] = np.argmax(v[-1])
+
+    for t in range(T-2,-1,-1):
+        path[t] = b[t+1,path[t+1]]
+
+    return path,np.max(v[-1]),v
+
+pred,prob,v = viterbi(seq)
+
+print("Predicted:",[states[i] for i in pred])
+print("Actual:",[states[i] for i in actual])
+print("Accuracy:",np.mean(pred == actual))
+print("Probability:",prob)
+print("Log Probability:",np.log(prob))
+
+print("\nViterbi Table:")
+for i in range(len(seq)):
+    print(f"{obs[seq[i]]}\t{v[i,0]:.6f}\t{v[i,1]:.6f}")
+
+plt.imshow(trans)
+plt.xticks([0,1],states)
+plt.yticks([0,1],states)
+plt.xlabel("To State")
+plt.ylabel("From State")
+plt.title("Transition Probabilities")
+plt.colorbar(label="Probability")
+plt.show()
+
+plt.imshow(emit,aspect="auto")
+plt.xticks(range(3),obs)
+plt.yticks([0,1],states)
+plt.xlabel("Observation")
+plt.ylabel("State")
+plt.title("Emission Probabilities")
+plt.colorbar(label="Probability")
+plt.show()
