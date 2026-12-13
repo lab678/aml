@@ -1,0 +1,44 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import GridSearchCV, validation_curve
+
+X, y = load_iris(return_X_y=True)
+
+params = {
+    "max_depth":[None,2,3,4,5,6,7,8],
+    "min_samples_split":[2,4,6,8,10]
+}
+
+dt = DecisionTreeClassifier(random_state=42)
+
+grid = GridSearchCV(dt, params, cv=5, scoring="accuracy")
+grid.fit(X,y)
+
+print("Best Parameters:", grid.best_params_)
+print("Best Accuracy:", grid.best_score_)
+
+depth = np.arange(1,15)
+
+train, val = validation_curve(
+    DecisionTreeClassifier(
+        min_samples_split=grid.best_params_["min_samples_split"],
+        random_state=42
+    ),
+    X, y,
+    param_name="max_depth",
+    param_range=depth,
+    cv=5,
+    scoring="accuracy"
+)
+
+plt.plot(depth, train.mean(axis=1), "o-", label="Training")
+plt.plot(depth, val.mean(axis=1), "o-", label="Validation")
+
+plt.xlabel("Max Depth")
+plt.ylabel("Accuracy")
+plt.title("Decision Tree Validation Curve")
+plt.legend()
+plt.grid()
+plt.show()
